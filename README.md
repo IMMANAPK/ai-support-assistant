@@ -152,6 +152,10 @@ samples/
   digital-marketing-playbook.docx / .pdf   campaigns, loyalty, AI offers (nested headings, multi-page)
   outlet-inventory.csv                     per-outlet stock data (non-FAQ CSV, cross-row reasoning)
   README.md                                what each sample exercises + demo questions
+test/
+  ingestion.e2e-spec.ts   real HTTP requests through the full app (routing, validation, multer, chunking, SQLite) — only the LLM/embedding SDK calls are mocked, so no API keys or network needed
+  chat.e2e-spec.ts        same, for session creation, SSE streaming, insufficient-context guardrail, and history
+  jest-e2e.json           e2e Jest config (npm run test:e2e)
 ```
 
 ## Setup
@@ -213,11 +217,27 @@ npm run ingest -- ./path/to/docs
 ## Testing
 
 ```bash
-npm test
+npm test          # unit tests (31) — chunking, all 4 loaders, hybrid retrieval, RagService orchestration, prompt formatting
+npm run test:e2e  # e2e tests (10) — real HTTP requests through the full app
 ```
 
-Covers chunking (size limits, overlap, no content loss), the CSV loader, the
-SQLite/cosine-similarity vector store, and citation/prompt formatting — none
-of these need API keys. Exercising the LLM/embedding providers end-to-end
-needs real credentials, so that's a manual step via `/docs` (Swagger UI) once
-you've set an API key.
+None of these need API keys or network access. The loader tests use real
+fixtures — the committed sample PDF/DOCX files, and a local `http.createServer`
+for the web loader — rather than mocks, so they exercise the actual parsing
+libraries (`pdf-parse`/pdf.js, `mammoth`, `cheerio`), not just our glue code.
+
+The e2e tests (`test/*.e2e-spec.ts`) boot the real Nest app — real routing,
+`ValidationPipe`, multer, controllers, `ChunkerService`, and a real (temporary)
+SQLite database — with only `EMBEDDING_PROVIDER`/`LLM_PROVIDER` swapped for
+in-memory fakes via `overrideProvider`. That's what proves the guardrail
+short-circuits before an LLM call, SSE framing is correct, and history
+persists correctly, all without needing real credentials.
+
+**What still needs a real key to verify**: actual answer quality/behavior
+from Claude, Gemini, or Ollama — only OpenAI has been exercised against a
+live API in this project so far. Each provider's request-formatting logic
+*has* been verified against the real (unauthenticated) Anthropic/Google
+endpoints — clean `401`/`API_KEY_INVALID` responses, not client-side crashes
+— which confirms the SDK wiring and model names are correct, but not output
+quality. `/docs` (Swagger UI) is the fastest way to try a provider manually
+once you have a key.
