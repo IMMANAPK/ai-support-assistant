@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+*.log
+npm-debug.log*
+
+# runtime data (uploaded docs, sqlite vector/conversation store)
+data/raw/*
+data/db/*
+!data/raw/.gitkeep
+!data/db/.gitkeep
+
+.DS_Store

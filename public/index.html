@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Support Assistant</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>AI Support Assistant</h1>
+      <span id="providerBadge" class="badge">…</span>
+    </header>
+
+    <main>
+      <section id="ingestPanel" class="panel">
+        <h2>Knowledge base</h2>
+
+        <form id="fileForm" class="stack">
+          <label for="fileInput">Upload PDF / DOCX / CSV</label>
+          <input id="fileInput" type="file" name="file" accept=".pdf,.docx,.csv" required />
+          <button type="submit">Ingest file</button>
+        </form>
+
+        <form id="urlForm" class="stack">
+          <label for="urlInput">Ingest a web page</label>
+          <input id="urlInput" type="url" name="url" placeholder="https://example.com/faq" required />
+          <button type="submit">Ingest URL</button>
+        </form>
+
+        <div id="ingestLog" class="log" aria-live="polite"></div>
+      </section>
+
+      <section id="chatPanel" class="panel chat-panel">
+        <h2>Ask a question</h2>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" type="text" placeholder="Ask about your ingested documents…" autocomplete="off" required />
+          <button type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type Database from 'better-sqlite3';
+import { v4 as uuidv4 } from 'uuid';
+import { ChatMessage } from 'src/common/interfaces/llm-provider.interface';
+import { SQLITE_CONNECTION } from 'src/database/database.module';
+import { AppConfig } from 'src/config/configuration.type';
+
+export interface MessageRow {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+/** Multi-turn conversation history, keyed by session_id, persisted to SQLite so
+ * it survives server restarts. */
+@Injectable()
+export class ConversationService {
+  private readonly historyTurns: number;
+
+  constructor(
+    @Inject(SQLITE_CONNECTION) private readonly db: Database.Database,
+    configService: ConfigService<AppConfig, true>,
+  ) {
+    this.historyTurns = configService.get('rag', { infer: true }).conversationHistoryTurns;
+  }
+
+  createSession(): string {
+    return uuidv4();
+  }
+
+  addMessage(sessionId: string, role: 'user' | 'assistant', content: string): void {
+    this.db
+      .prepare('INSERT INTO conversation_messages (id, session_id, role, content) VALUES (?, ?, ?, ?)')
+      .run(uuidv4(), sessionId, role, content);
+  }
+
+  /** Most recent N turns, oldest first, ready to splice into an LLM prompt. */
+  getRecentHistory(sessionId: string): ChatMessage[] {
+    const rows = this.db
+      .prepare(
+        `SELECT role, content FROM conversation_messages
+         WHERE session_id = ?
+         ORDER BY created_at DESC
+         LIMIT ?`,
+      )
+      .all(sessionId, this.historyTurns * 2) as MessageRow[];
+
+    return rows.reverse().map((row) => ({ role: row.role, content: row.content }));
+  }
+
+  getFullHistory(sessionId: string): MessageRow[] {
+    return this.db
+      .prepare('SELECT role, content FROM conversation_messages WHERE session_id = ? ORDER BY created_at ASC')
+      .all(sessionId) as MessageRow[];
+  }
+
+  clearSession(sessionId: string): void {
+    this.db.prepare('DELETE FROM conversation_messages WHERE session_id = ?').run(sessionId);
+  }
+}

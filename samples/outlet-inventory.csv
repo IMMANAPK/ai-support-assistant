@@ -1,0 +1,16 @@
+outlet_name,item_name,category,stock_qty,reorder_threshold,unit_cost_inr
+Koramangala Outlet,Chicken Breast (kg),Raw Materials,42,20,320
+Koramangala Outlet,Mozzarella Cheese (kg),Raw Materials,15,10,410
+Koramangala Outlet,Takeaway Boxes (Medium),Packaging,600,150,4.5
+Koramangala Outlet,Paper Bags,Packaging,80,100,2.2
+Koramangala Outlet,Cold Drink Cans (330ml),Beverages,210,60,22
+Indiranagar Outlet,Chicken Breast (kg),Raw Materials,18,20,320
+Indiranagar Outlet,Mozzarella Cheese (kg),Raw Materials,26,10,410
+Indiranagar Outlet,Takeaway Boxes (Medium),Packaging,340,150,4.5
+Indiranagar Outlet,Paper Bags,Packaging,220,100,2.2
+Indiranagar Outlet,Cold Drink Cans (330ml),Beverages,45,60,22
+Whitefield Outlet,Chicken Breast (kg),Raw Materials,55,20,320
+Whitefield Outlet,Mozzarella Cheese (kg),Raw Materials,8,10,410
+Whitefield Outlet,Takeaway Boxes (Medium),Packaging,90,150,4.5
+Whitefield Outlet,Paper Bags,Packaging,410,100,2.2
+Whitefield Outlet,Cold Drink Cans (330ml),Beverages,300,60,22
