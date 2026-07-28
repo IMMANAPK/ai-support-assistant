@@ -1,6 +1,15 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { BadRequestException, Body, Controller, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { ApiConsumes, ApiOperation, ApiBody } from '@nestjs/swagger';
@@ -40,7 +49,7 @@ export class IngestionController {
     await fs.writeFile(storedPath, file.buffer);
 
     try {
-      return await this.ingestionService.ingestFile(storedPath);
+      return await this.ingestionService.ingestFile(storedPath, file.originalname);
     } catch (err) {
       throw new BadRequestException(`Could not read "${file.originalname}": ${errorMessage(err)}`);
     }
@@ -54,6 +63,21 @@ export class IngestionController {
     } catch (err) {
       throw new BadRequestException(`Could not fetch "${dto.url}": ${errorMessage(err)}`);
     }
+  }
+
+  @Get('sources')
+  @ApiOperation({ summary: 'List every distinct source currently in the knowledge base, most recent first.' })
+  listSources() {
+    return { sources: this.ingestionService.listSources() };
+  }
+
+  @Delete()
+  @ApiOperation({
+    summary: 'Clear the entire knowledge base (all ingested chunks). Does not delete uploaded files on disk.',
+  })
+  clear() {
+    this.ingestionService.clearAll();
+    return { cleared: true };
   }
 }
 

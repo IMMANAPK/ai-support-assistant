@@ -106,4 +106,30 @@ describe('IngestionController (e2e)', () => {
     expect(res.status).toBe(400);
     expect(res.body.message).toContain('example.invalid');
   });
+
+  it('lists ingested sources, most recently ingested first, and clearing empties it', async () => {
+    await request(app.getHttpServer())
+      .post('/ingest/file')
+      .attach('file', Buffer.from('question,answer\n"Q1","A1"\n'), 'first.csv');
+    await request(app.getHttpServer())
+      .post('/ingest/file')
+      .attach('file', Buffer.from('question,answer\n"Q2","A2"\n'), 'second.csv');
+
+    const before = await request(app.getHttpServer()).get('/ingest/sources');
+    expect(before.status).toBe(200);
+    const names = before.body.sources.map((s: { source: string }) => s.source);
+    expect(names.some((n: string) => n.endsWith('second.csv'))).toBe(true);
+    expect(names.some((n: string) => n.endsWith('first.csv'))).toBe(true);
+    // Most recently ingested first.
+    expect(names.findIndex((n: string) => n.endsWith('second.csv'))).toBeLessThan(
+      names.findIndex((n: string) => n.endsWith('first.csv')),
+    );
+
+    const cleared = await request(app.getHttpServer()).delete('/ingest');
+    expect(cleared.status).toBe(200);
+    expect(cleared.body).toEqual({ cleared: true });
+
+    const after = await request(app.getHttpServer()).get('/ingest/sources');
+    expect(after.body.sources).toEqual([]);
+  });
 });

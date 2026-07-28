@@ -166,6 +166,21 @@ export class VectorStoreService {
     this.db.prepare('DELETE FROM chunks').run();
     this.db.prepare('DELETE FROM chunks_fts').run();
   }
+
+  /** One row per ingested source, most recently ingested first — lets
+   * callers see what's actually in the knowledge base right now, rather
+   * than guessing from what a broad question happens to retrieve.
+   * Ordered by SQLite's implicit rowid (guaranteed insertion order), not
+   * created_at — that column only has 1-second resolution, so two ingests
+   * within the same second would otherwise tie and sort unpredictably. */
+  listSources(): { source: string; chunks: number; lastIngestedAt: string }[] {
+    return this.db
+      .prepare(
+        `SELECT source, COUNT(*) as chunks, MAX(created_at) as lastIngestedAt
+         FROM chunks GROUP BY source ORDER BY MAX(rowid) DESC`,
+      )
+      .all() as { source: string; chunks: number; lastIngestedAt: string }[];
+  }
 }
 
 function cosineSimilarity(a: number[], b: number[]): number {

@@ -23,7 +23,17 @@ const REWRITE_SYSTEM_PROMPT =
   "Rewrite the user's latest message into a standalone question that can be understood without the " +
   'conversation history — resolve pronouns and implicit references (e.g. "his", "that", "it") explicitly ' +
   'using the history. If the message is already standalone, return it unchanged. ' +
+  'Greetings, thanks, acknowledgements, or anything else with no specific informational request ' +
+  '(e.g. "hi", "thanks", "ok", "cool") must ALSO be returned completely unchanged — never substitute in ' +
+  'a topic or question from the conversation history for these; that would misrepresent what the user ' +
+  'actually asked. ' +
   'Respond with ONLY the rewritten question — no explanation, no quotes, no preamble.';
+
+/** The system prompt's own example refusal phrasing (see prompt.util.ts) — used
+ * to detect when the model refuses on its own (a second line of defense beyond
+ * the pre-generation threshold gate, e.g. when a rewritten query scores above
+ * threshold but the actual retrieved content still doesn't answer the question). */
+const REFUSAL_PATTERN = /^i don'?t have (enough|sufficient) information/i;
 
 @Injectable()
 export class RagService {
@@ -89,11 +99,21 @@ export class RagService {
         `retrieval=${timings.retrievalMs}ms ttfb=${timings.ttfbMs}ms generation=${timings.generationMs}ms total=${timings.totalMs}ms`,
     );
 
+    // The pre-generation threshold gate passed, but the model can still
+    // decide on its own (per the system prompt) that the retrieved content
+    // doesn't actually answer the question. When that happens, don't report
+    // it as a confident, cited answer — that's a contradiction a viewer
+    // would rightly find confusing.
+    const modelRefused = REFUSAL_PATTERN.test(fullAnswer.trim());
+    if (modelRefused) {
+      this.logger.log(`Model self-refused for session ${sessionId} despite passing the pre-generation gate`);
+    }
+
     yield {
       type: 'done',
       sessionId,
-      citations: this.buildCitations(chunks),
-      insufficientContext: false,
+      citations: modelRefused ? [] : this.buildCitations(chunks),
+      insufficientContext: modelRefused,
       timings,
     };
   }

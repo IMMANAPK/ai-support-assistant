@@ -163,6 +163,43 @@ describe('RagService', () => {
     expect(done.insufficientContext).toBe(false);
   });
 
+  it('overrides insufficientContext and drops citations when the model refuses on its own despite passing the pre-generation gate', async () => {
+    // e.g. a rewritten query happens to score above threshold (reusing an
+    // unrelated prior question's context), but the model still recognizes
+    // the retrieved content doesn't actually answer the current question.
+    const llm = makeLlmProvider({
+      streamChunks: ["I don't have enough information in the knowledge base to answer that."],
+    });
+    const chunk = makeChunk({ score: 0.8 });
+    const vectorStore = makeVectorStore([chunk], 1);
+    const conversation = makeConversation([]);
+    const rag = new RagService(makeEmbeddingProvider(), llm, vectorStore, conversation, makeConfig());
+
+    const events = await collect(rag.answerStream('session-1', 'hi'));
+
+    const done = events.find((e) => e.type === 'done') as Extract<ChatStreamEvent, { type: 'done' }>;
+    expect(done.insufficientContext).toBe(true);
+    expect(done.citations).toHaveLength(0);
+  });
+
+  it('does not false-positive on a real answer that merely mentions missing information partway through', async () => {
+    const llm = makeLlmProvider({
+      streamChunks: [
+        'Pricing starts at $10/month; the document does not have enough information about enterprise tiers [1].',
+      ],
+    });
+    const chunk = makeChunk({ score: 0.8 });
+    const vectorStore = makeVectorStore([chunk], 1);
+    const conversation = makeConversation([]);
+    const rag = new RagService(makeEmbeddingProvider(), llm, vectorStore, conversation, makeConfig());
+
+    const events = await collect(rag.answerStream('session-1', 'what is the pricing?'));
+
+    const done = events.find((e) => e.type === 'done') as Extract<ChatStreamEvent, { type: 'done' }>;
+    expect(done.insufficientContext).toBe(false);
+    expect(done.citations).toHaveLength(1);
+  });
+
   it('treats an empty vector store as insufficient context without querying it', async () => {
     const llm = makeLlmProvider();
     const vectorStore = makeVectorStore([], 0);

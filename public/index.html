@@ -8,38 +8,91 @@
   </head>
   <body>
     <header>
-      <h1>AI Support Assistant</h1>
-      <span id="providerBadge" class="badge">…</span>
+      <div class="brand">
+        <span class="brand-mark">◆</span>
+        <div class="brand-text">
+          <h1>AI Support Assistant</h1>
+          <p class="tagline">Multi-source RAG · hybrid retrieval · cited, streaming answers</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge">Hybrid search (BM25 + embeddings)</span>
+        <span class="badge">Multi-turn memory</span>
+        <span class="badge">Streaming</span>
+        <span class="badge">Guardrailed</span>
+      </div>
     </header>
 
     <main>
       <section id="ingestPanel" class="panel">
-        <h2>Knowledge base</h2>
+        <div class="panel-header">
+          <span class="panel-icon">📚</span>
+          <div>
+            <h2>Knowledge base</h2>
+            <p class="panel-sub">PDF · DOCX · CSV · web pages</p>
+          </div>
+        </div>
 
         <form id="fileForm" class="stack">
-          <label for="fileInput">Upload PDF / DOCX / CSV</label>
-          <input id="fileInput" type="file" name="file" accept=".pdf,.docx,.csv" required />
-          <button type="submit">Ingest file</button>
+          <label for="fileInput">Upload a document</label>
+          <div class="file-row">
+            <input id="fileInput" type="file" name="file" accept=".pdf,.docx,.csv" required />
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span class="btn-label">Ingest file</span>
+            <span class="spinner" hidden></span>
+          </button>
         </form>
 
         <form id="urlForm" class="stack">
           <label for="urlInput">Ingest a web page</label>
           <input id="urlInput" type="url" name="url" placeholder="https://example.com/faq" required />
-          <button type="submit">Ingest URL</button>
+          <button type="submit" class="btn btn-secondary">
+            <span class="btn-label">Ingest URL</span>
+            <span class="spinner" hidden></span>
+          </button>
         </form>
 
         <div id="ingestLog" class="log" aria-live="polite"></div>
+
+        <div class="sources-header">
+          <span>Ingested sources</span>
+          <button type="button" id="clearKbBtn" class="btn-text">Clear all</button>
+        </div>
+        <div id="sourcesList" class="sources-list">
+          <p class="sources-empty">Nothing ingested yet.</p>
+        </div>
       </section>
 
       <section id="chatPanel" class="panel chat-panel">
-        <h2>Ask a question</h2>
-        <div id="messages" class="messages" aria-live="polite"></div>
+        <div class="panel-header">
+          <span class="panel-icon">💬</span>
+          <div>
+            <h2>Ask a question</h2>
+            <p class="panel-sub" id="statusLine">connecting…</p>
+          </div>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite">
+          <div class="welcome" id="welcome">
+            <p>Ingest a document, then ask a question about it. Answers are cited and streamed — try one:</p>
+            <div class="chips" id="exampleChips"></div>
+          </div>
+        </div>
+
         <form id="chatForm" class="chat-form">
           <input id="chatInput" type="text" placeholder="Ask about your ingested documents…" autocomplete="off" required />
-          <button type="submit">Send</button>
+          <button type="submit" class="btn btn-primary">
+            <span class="btn-label">Send</span>
+            <span class="spinner" hidden></span>
+          </button>
         </form>
       </section>
     </main>
+
+    <footer>
+      <span>NestJS · SQLite (cosine + FTS5/BM25 hybrid) · OpenAI/Claude/Gemini/Ollama pluggable</span>
+    </footer>
 
     <script src="/app.js"></script>
   </body>

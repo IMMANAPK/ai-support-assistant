@@ -28,14 +28,26 @@ export class IngestionService {
     private readonly vectorStore: VectorStoreService,
   ) {}
 
-  async ingestFile(filePath: string): Promise<IngestResult> {
+  /** displayName overrides what loaders derive from filePath's basename —
+   * filePath is a UUID-prefixed path on disk (to avoid collisions between
+   * uploads), but that UUID has no business leaking into citations or the
+   * LLM's own context, so callers pass the user's original filename here. */
+  async ingestFile(filePath: string, displayName?: string): Promise<IngestResult> {
     const docs = await loadFile(filePath);
-    return this.ingestRawDocuments(docs);
+    return this.ingestRawDocuments(displayName ? docs.map((d) => ({ ...d, source: displayName })) : docs);
   }
 
   async ingestUrl(url: string): Promise<IngestResult> {
     const docs = await loadWebPage(url);
     return this.ingestRawDocuments(docs);
+  }
+
+  listSources(): { source: string; chunks: number; lastIngestedAt: string }[] {
+    return this.vectorStore.listSources();
+  }
+
+  clearAll(): void {
+    this.vectorStore.clear();
   }
 
   private async ingestRawDocuments(docs: RawDocument[]): Promise<IngestResult> {
@@ -79,7 +91,14 @@ export class IngestionService {
 
       return {
         id: uuidv4(),
-        text: `Document "${source}" overview: ${summary.trim()}`,
+        // Deliberately packed with the synonyms people actually use for this
+        // kind of meta-question ("file" as well as "document", "purpose",
+        // "main topic", "useful for") — the BM25 side of hybrid search can
+        // only match a query's exact words, and cosine alone (~0.2 for these
+        // short, low-content questions) isn't enough to clear the threshold
+        // on its own. Verified live: "document" alone matched but "file" and
+        // "useful for" didn't, until this wording covered them too.
+        text: `Overview of this document (this file) "${source}" — what it is about, its purpose, main topic, and what it's useful for: ${summary.trim()}`,
         source,
         chunkIndex: -1,
         metadata: { type: 'summary' },
