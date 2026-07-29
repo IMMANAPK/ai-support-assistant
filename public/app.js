@@ -43,7 +43,8 @@ async function init() {
   const res = await fetch('/chat/session', { method: 'POST' });
   const data = await res.json();
   state.sessionId = data.sessionId;
-  document.getElementById('statusLine').textContent = `session ${state.sessionId.slice(0, 8)} · ready`;
+  document.getElementById('statusText').textContent = `session ${state.sessionId.slice(0, 8)} · ready`;
+  document.getElementById('statusDot').classList.add('ready');
 
   wireExampleChips();
 

@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI Support Assistant</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23d4242b'/%3E%3Ctext x='50' y='68' font-size='60' text-anchor='middle' fill='%23fdf6f2'%3E%E2%97%86%3C/text%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
@@ -69,12 +73,16 @@
           <span class="panel-icon">💬</span>
           <div>
             <h2>Ask a question</h2>
-            <p class="panel-sub" id="statusLine">connecting…</p>
+            <p class="panel-sub" id="statusLine">
+              <span class="status-dot" id="statusDot"></span>
+              <span id="statusText">connecting…</span>
+            </p>
           </div>
         </div>
 
         <div id="messages" class="messages" aria-live="polite">
           <div class="welcome" id="welcome">
+            <div class="welcome-icon">✦</div>
             <p>Ingest a document, then ask a question about it. Answers are cited and streamed — try one:</p>
             <div class="chips" id="exampleChips"></div>
           </div>
