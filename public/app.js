@@ -1,4 +1,5 @@
 const state = { sessionId: null };
+const SESSION_STORAGE_KEY = 'ai-support-assistant:sessionId';
 
 // Deliberately specific, not "summarize everything" — a shared knowledge base
 // can accumulate many unrelated documents, and a vague question mixes all of
@@ -39,14 +40,46 @@ function resetChat() {
   wireExampleChips();
 }
 
-async function init() {
+async function startNewSession() {
   const res = await fetch('/chat/session', { method: 'POST' });
   const data = await res.json();
   state.sessionId = data.sessionId;
+  localStorage.setItem(SESSION_STORAGE_KEY, state.sessionId);
+}
+
+/** Repaints prior turns for a session that survived a page refresh. Timings
+ * aren't persisted (they're per-request diagnostics, not conversation state),
+ * so restored assistant messages show citations but not the latency line. */
+async function restoreHistory(sessionId) {
+  try {
+    const res = await fetch(`/chat/${sessionId}/history`);
+    if (!res.ok) return;
+    const { messages } = await res.json();
+    if (messages.length === 0) return;
+    document.getElementById('welcome')?.remove();
+    messages.forEach((m) => {
+      const { bubble } = appendMessageRow(m.role === 'user' ? 'user' : 'assistant');
+      bubble.innerHTML = renderMarkdownLite(m.content);
+      if (m.citations && m.citations.length > 0) renderCitations(bubble, m.citations);
+    });
+  } catch {
+    // Best-effort — fall through to an empty chat pane if this fails.
+  }
+}
+
+async function init() {
+  wireExampleChips();
+
+  const storedSessionId = localStorage.getItem(SESSION_STORAGE_KEY);
+  if (storedSessionId) {
+    state.sessionId = storedSessionId;
+    await restoreHistory(storedSessionId);
+  } else {
+    await startNewSession();
+  }
+
   document.getElementById('statusText').textContent = `session ${state.sessionId.slice(0, 8)} · ready`;
   document.getElementById('statusDot').classList.add('ready');
-
-  wireExampleChips();
 
   document.getElementById('clearKbBtn').addEventListener('click', async () => {
     if (!confirm('Clear the entire knowledge base? This removes all ingested chunks (uploaded files on disk are kept).')) {
@@ -56,6 +89,7 @@ async function init() {
     if (res.ok) {
       logIngest('✓ Knowledge base cleared', true);
       document.getElementById('ingestLog').innerHTML = '';
+      await startNewSession();
       resetChat();
     } else {
       logIngest('✗ Failed to clear knowledge base', false);
@@ -224,14 +258,31 @@ function renderCitations(container, citations) {
   box.appendChild(title);
 
   citations.forEach((c) => {
-    const line = document.createElement('div');
+    const wrap = document.createElement('div');
+    wrap.className = 'citation';
+
+    const line = document.createElement('button');
+    line.type = 'button';
     line.className = 'citation-item';
     line.innerHTML = `
+      <span class="citation-chevron">›</span>
       <span class="citation-index">[${c.index}]</span>
       <span class="citation-source">${escapeHtml(c.source)}</span>
       <span class="score-badge ${scoreClass(c.score)}">${c.score.toFixed(2)}</span>
     `;
-    box.appendChild(line);
+
+    const detail = document.createElement('div');
+    detail.className = 'citation-detail';
+    detail.hidden = true;
+    detail.innerHTML = `<p>${escapeHtml(c.snippet)}</p>`;
+
+    line.addEventListener('click', () => {
+      detail.hidden = !detail.hidden;
+      wrap.classList.toggle('open', !detail.hidden);
+    });
+
+    wrap.append(line, detail);
+    box.appendChild(wrap);
   });
 
   container.appendChild(box);

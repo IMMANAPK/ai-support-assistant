@@ -7,6 +7,16 @@ import { AppConfig } from 'src/config/configuration.type';
 
 export const SQLITE_CONNECTION = 'SQLITE_CONNECTION';
 
+/** Adds the "citations" column to conversation_messages for databases created
+ * before it existed — CREATE TABLE IF NOT EXISTS alone won't alter an
+ * already-existing table, so a real (if minimal) migration step is needed. */
+function migrateAddCitationsColumn(db: Database.Database): void {
+  const columns = db.prepare('PRAGMA table_info(conversation_messages)').all() as { name: string }[];
+  if (!columns.some((col) => col.name === 'citations')) {
+    db.exec('ALTER TABLE conversation_messages ADD COLUMN citations TEXT');
+  }
+}
+
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS chunks (
   id TEXT PRIMARY KEY,
@@ -23,6 +33,7 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
   session_id TEXT NOT NULL,
   role TEXT NOT NULL,
   content TEXT NOT NULL,
+  citations TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_conversation_session ON conversation_messages (session_id, created_at);
@@ -45,6 +56,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(id UNINDEXED, text);
         const db = new Database(dbPath);
         db.pragma('journal_mode = WAL');
         db.exec(SCHEMA);
+        migrateAddCitationsColumn(db);
         return db;
       },
     },

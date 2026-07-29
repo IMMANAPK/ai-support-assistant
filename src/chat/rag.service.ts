@@ -91,8 +91,6 @@ export class RagService {
     }
     const generationMs = Date.now() - generationStart;
 
-    this.conversation.addMessage(sessionId, 'assistant', fullAnswer);
-
     const timings = this.finalizeTimings({ rewriteMs, embedMs, retrievalMs, ttfbMs, generationMs }, totalStart);
     this.logger.log(
       `session=${sessionId} rewrite=${timings.rewriteMs}ms embed=${timings.embedMs}ms ` +
@@ -109,10 +107,13 @@ export class RagService {
       this.logger.log(`Model self-refused for session ${sessionId} despite passing the pre-generation gate`);
     }
 
+    const citations = modelRefused ? [] : this.buildCitations(chunks);
+    this.conversation.addMessage(sessionId, 'assistant', fullAnswer, citations);
+
     yield {
       type: 'done',
       sessionId,
-      citations: modelRefused ? [] : this.buildCitations(chunks),
+      citations,
       insufficientContext: modelRefused,
       timings,
     };

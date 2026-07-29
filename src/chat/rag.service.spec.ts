@@ -117,7 +117,7 @@ describe('RagService', () => {
       { index: 1, source: 'faq.csv, row 3', snippet: 'chunk text', score: 0.8, metadata: { type: 'csv', row: 3 } },
     ]);
 
-    expect(conversation.addMessage).toHaveBeenCalledWith('session-1', 'assistant', 'The answer [1].');
+    expect(conversation.addMessage).toHaveBeenCalledWith('session-1', 'assistant', 'The answer [1].', done.citations);
   });
 
   it('rewrites the query using history for retrieval, but keeps the original question in the final prompt', async () => {

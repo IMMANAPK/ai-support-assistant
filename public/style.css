@@ -607,12 +607,41 @@ input:focus {
   margin-bottom: 0.1rem;
 }
 
+.citation {
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.citation.open,
+.citation:has(.citation-item:hover) {
+  background: rgba(0, 0, 0, 0.02);
+}
+
 .citation-item {
   display: flex;
   align-items: center;
+  width: 100%;
   gap: 0.45rem;
   font-size: 0.76rem;
   color: var(--muted);
+  background: none;
+  border: none;
+  padding: 0.15rem 0.3rem;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.citation-chevron {
+  flex: none;
+  display: inline-block;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.citation.open .citation-chevron {
+  transform: rotate(90deg);
 }
 
 .citation-index {
@@ -625,6 +654,17 @@ input:focus {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.citation-detail {
+  padding: 0.1rem 0.3rem 0.55rem 1.65rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.citation-detail p {
+  margin: 0;
 }
 
 .score-badge {

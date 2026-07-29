@@ -97,10 +97,13 @@ describe('ChatController (e2e)', () => {
 
     const history = await request(app.getHttpServer()).get(`/chat/${sessionId}/history`);
     expect(history.status).toBe(200);
-    expect(history.body.messages).toEqual([
-      { role: 'user', content: 'what is Q?' },
-      { role: 'assistant', content: 'fake answer' },
-    ]);
+    const [userTurn, assistantTurn] = history.body.messages;
+    expect(userTurn).toEqual({ role: 'user', content: 'what is Q?', citations: null });
+    expect(assistantTurn.role).toBe('assistant');
+    expect(assistantTurn.content).toBe('fake answer');
+    // Also matches the summary chunk auto-generated at ingest time, alongside the row chunk.
+    expect(assistantTurn.citations.length).toBeGreaterThan(0);
+    expect(assistantTurn.citations[0]).toEqual(expect.objectContaining({ source: expect.any(String) }));
   });
 
   it('returns an empty history for a session that never sent a message', async () => {

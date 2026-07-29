@@ -5,10 +5,18 @@ import { v4 as uuidv4 } from 'uuid';
 import { ChatMessage } from 'src/common/interfaces/llm-provider.interface';
 import { SQLITE_CONNECTION } from 'src/database/database.module';
 import { AppConfig } from 'src/config/configuration.type';
+import { Citation } from 'src/chat/chat.types';
 
 export interface MessageRow {
   role: 'user' | 'assistant';
   content: string;
+  citations: Citation[] | null;
+}
+
+interface MessageRowRaw {
+  role: 'user' | 'assistant';
+  content: string;
+  citations: string | null;
 }
 
 /** Multi-turn conversation history, keyed by session_id, persisted to SQLite so
@@ -28,10 +36,10 @@ export class ConversationService {
     return uuidv4();
   }
 
-  addMessage(sessionId: string, role: 'user' | 'assistant', content: string): void {
+  addMessage(sessionId: string, role: 'user' | 'assistant', content: string, citations?: Citation[]): void {
     this.db
-      .prepare('INSERT INTO conversation_messages (id, session_id, role, content) VALUES (?, ?, ?, ?)')
-      .run(uuidv4(), sessionId, role, content);
+      .prepare('INSERT INTO conversation_messages (id, session_id, role, content, citations) VALUES (?, ?, ?, ?, ?)')
+      .run(uuidv4(), sessionId, role, content, citations ? JSON.stringify(citations) : null);
   }
 
   /** Most recent N turns, oldest first, ready to splice into an LLM prompt. */
@@ -43,15 +51,23 @@ export class ConversationService {
          ORDER BY created_at DESC
          LIMIT ?`,
       )
-      .all(sessionId, this.historyTurns * 2) as MessageRow[];
+      .all(sessionId, this.historyTurns * 2) as Pick<MessageRow, 'role' | 'content'>[];
 
     return rows.reverse().map((row) => ({ role: row.role, content: row.content }));
   }
 
   getFullHistory(sessionId: string): MessageRow[] {
-    return this.db
-      .prepare('SELECT role, content FROM conversation_messages WHERE session_id = ? ORDER BY created_at ASC')
-      .all(sessionId) as MessageRow[];
+    const rows = this.db
+      .prepare(
+        'SELECT role, content, citations FROM conversation_messages WHERE session_id = ? ORDER BY created_at ASC',
+      )
+      .all(sessionId) as MessageRowRaw[];
+
+    return rows.map((row) => ({
+      role: row.role,
+      content: row.content,
+      citations: row.citations ? (JSON.parse(row.citations) as Citation[]) : null,
+    }));
   }
 
   clearSession(sessionId: string): void {
